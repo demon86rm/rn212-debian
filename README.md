@@ -7,7 +7,7 @@ Debian (trixie, armhf) on Linux 6.6 LTS, updated through `apt`.
 control working.** Both disks mirrored (root `md9`, data `md10` on
 `/srv/data`).
 
-### Status (2026-10-15)
+### Status (2026-10-18)
 - Debian installed on DISK2 (WD-…055924), then `rn212-mirror-disk` wiped
   DISK1 (WD-…2152822, stock OS) and mirrored it: root RAID1 `md9` (32G,
   metadata 0.90) and data RAID1 `md10` (2.7T ext4, `/srv/data`). Both disks
@@ -20,7 +20,9 @@ control working.** Both disks mirrored (root `md9`, data `md10` on
   SMART reallocation: a torn 4K write, not a bad surface). Zeroed it with
   `dd`, re-added, resynced; survives reboots since. Kernel `6.6.158-2` adds
   `CONFIG_POSIX_MQUEUE` (systemd mount namespacing, e.g. cockpit, needs
-  `/dev/mqueue`); flashed to NAND 2026-10-18.
+  `/dev/mqueue`); flashed to NAND 2026-10-18. Cockpit works.
+- Known, harmless: `systemd-networkd-wait-online` fails after a 2 min timeout
+  when only one Ethernet port is cabled (it waits for both).
 - Serial console works (see [Serial console](#serial-console)).
 - Fixes found with the console:
   - SoC AHCI reports `PORTS_IMPL=0`, so all ports came up DUMMY and `md9` was
@@ -36,7 +38,14 @@ control working.** Both disks mirrored (root `md9`, data `md10` on
   four cores loaded. The SoC sensor needed a `thermal-zones` node in the DT.
 
 ### Next steps
-1. RAID monitoring: `mdadm` has no `MAILADDR` / notification target yet.
+1. Check the SMART long test on DISK1 (`/dev/sda`, started 2026-10-18):
+   `smartctl -a /dev/sda`, expect `PASSED`, 0 reallocated / pending.
+2. RAID + disk monitoring: `mdadm` has no `MAILADDR` / notification target
+   yet, so `mdmonitor` fails at boot and nothing alerts. Pick a channel
+   (email / ntfy / Telegram), set up `mdadm --monitor` + `smartd`.
+3. `mdadm.conf` has a leftover `spares=1` on the `md9` line (written by
+   `rn212-mirror-disk` during the rebuild): regenerate it, fix the script.
+4. Later: forward-port to Linux 6.12 LTS (see `PLAN.md`).
 
 (`PLAN.md` is the original analysis; this README is current.)
 
