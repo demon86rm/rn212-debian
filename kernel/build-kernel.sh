@@ -6,6 +6,7 @@
 set -euo pipefail
 
 KVER=${KVER:-6.6.158}
+KREV=${KREV:-1}            # Debian package revision: bump for every rebuild you install
 JOBS=${JOBS:-$(nproc)}
 SRC=/build/linux-$KVER
 OUT=/work/out/kernel-$KVER
@@ -73,7 +74,8 @@ cp .config "$OUT/config"
 # --- 3. Build ----------------------------------------------------------------
 make -j"$JOBS" zImage modules dtbs
 KREL=$(make -s kernelrelease)
-make -j"$JOBS" bindeb-pkg KDEB_PKGVERSION="$KVER-1" >/dev/null
+make -j"$JOBS" bindeb-pkg KDEB_PKGVERSION="$KVER-$KREV" >/dev/null
+rm -f "$OUT"/linux-*.deb    # keep only this build's packages
 mv ../linux-image-"$KREL"_*.deb ../linux-headers-"$KREL"_*.deb ../linux-libc-dev_*.deb "$OUT"/ 2>/dev/null || true
 rm -f ../linux-*.buildinfo ../linux-*.changes ../linux-image-*-dbg_*.deb
 

@@ -79,3 +79,42 @@ already ported it to 6.6.
 ## Hardware you'll need
 - USB-TTL serial adapter, **3.3 V** (FTDI / CP2102). Not 5 V, not RS-232.
 - A spare disk to experiment on (wiping is fine as agreed).
+
+## Next: forward-port to Linux 6.12 LTS (assessment, 2026-10-16)
+
+6.6 was chosen because the only modern port of the Alpine v1 vendor drivers
+(`al_eth`, `al-nand`, thermal, DMA/RAID, crypto, fan, MSI quirks) is egorenar's
+OpenWrt `netgear-r9000` branch on 6.6. Debian 13's own armhf kernel (6.12) can't
+replace it: mainline has none of those drivers. 6.12 is still the goal (same
+series as Debian 13, longer support).
+
+Is there a ready 6.12 port for Alpine v1 (ARM32)? **No.**
+- egorenar/openwrt: branches for 5.4, 5.10, 5.15, 6.1 and `netgear-r9000`
+  (6.6); no 6.12 branch. `netgear-r9000` is unchanged since 2024-12-11
+  (`3fe891d`, the commit in `ref/r9000`). Upstream OpenWrt has no alpine target.
+- OpenWrt forum R9000 thread: nothing newer than 6.6 discussed; also notes the
+  vendor `al_eth` is messy (error handling, shutdown).
+- Closest neighbour: an Alpine **V2** (AL-314, ARM64) port on 6.12 with
+  `al_eth` / `al_dma` / `al_ssm` as out-of-tree modules (`al_eth` via
+  delroth's standalone driver, 5.5 → 6.12). Not usable directly (other arch,
+  other driver versions, no V1 NAND/thermal/fan), but a reference for how the
+  same Annapurna HAL-based drivers were adapted to 6.12 APIs.
+
+So the port is ours to do:
+- Scope: the 27 patches in `kernel/patches/` and the sources in
+  `kernel/files/` (biggest: `al_eth` ~4.5k lines + HAL, NAND). Expect API
+  churn such as platform `remove()` returning void, thermal, rawnand, net and
+  gpio changes. Days, not hours.
+- Method: own branch (`linux-6.12`), `KVER=6.12.x`, compare against the
+  validated 6.6 baseline; test only via USB boot (NAND untouched until
+  `dpkg -i`); same checklist as 6.6: md9/md10, network + iperf3, thermal + fan,
+  NAND read (`nanddump` of mtd2 matches the flashed image), cockpit/systemd
+  sandboxing.
+
+References:
+- egorenar/openwrt: https://github.com/egorenar/openwrt (branch `netgear-r9000`)
+- OpenWrt forum, Netgear X10 (R9000): https://forum.openwrt.org/t/netgear-x10-r9000/3913
+  (al_eth state: https://forum.openwrt.org/t/netgear-x10-r9000/3913/115)
+- Alpine V2 6.12 port: https://github.com/bcyangkmluohmars/linux-alpine-v2
+- Standalone al_eth (Alpine V2): https://github.com/delroth/al_eth-standalone
+- Alpine HAL: https://github.com/delroth/alpine_hal

@@ -16,6 +16,11 @@ control working.** Both disks mirrored (root `md9`, data `md10` on
   postinst hook); stock mtd2 saved in `/var/backups/rn212-nand/` (md5
   `bc41c7f5…`). Plain power-on boots Debian to `rn212 login:`; DHCP, SSH and
   apt work. The USB stick + Backup button stays the recovery path.
+- 2026-10-16: after a reboot DISK1's `md10` superblock sector read UNC (no
+  SMART reallocation: a torn 4K write, not a bad surface). Zeroed it with
+  `dd`, re-added, resynced; survives reboots since. Kernel `6.6.158-2` adds
+  `CONFIG_POSIX_MQUEUE` (systemd mount namespacing, e.g. cockpit, needs
+  `/dev/mqueue`); flashed to NAND 2026-10-18.
 - Serial console works (see [Serial console](#serial-console)).
 - Fixes found with the console:
   - SoC AHCI reports `PORTS_IMPL=0`, so all ports came up DUMMY and `md9` was
@@ -120,8 +125,9 @@ key isn't one ssh offers by default.
 `/etc/apt/preferences.d/rn212-no-debian-kernel` keeps Debian's kernels (which
 can't boot this box) from ever being installed. Kernel fixes are manual:
 
-1. Build: bump `KVER` (and/or the package revision) and run
-   `./build.sh kernel && ./build.sh bundle`.
+1. Build: bump `KVER`, or the package revision `KREV` for a rebuild of the
+   same version (installed: `dpkg -l 'linux-image*'`), and run
+   `KREV=<n> ./build.sh kernel && ./build.sh bundle`.
 2. Test first from USB: copy `out/install/usb-boot/*` to the stick, boot
    with Backup held, check network, disks, `rn212-fan`.
 3. Install: `scp out/kernel-$KVER/linux-image-*.deb` to the NAS and
